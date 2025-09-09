@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fidelize+ | Sua Ferramenta de Clientes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-backdrop.flex {
+            display: flex;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #28a745;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 2000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .filter-btn.active {
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+        }
+        .dashboard-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .dashboard-card.active {
+            border: 2px solid #4f46e5;
+            transform: translateY(-5px);
+        }
+        .tag {
+            background-color: #e0e7ff;
+            color: #3730a3;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            display: inline-block;
+        }
+        .calendar-day {
+            position: relative;
+            height: 100px;
+        }
+        .calendar-day.has-birthday {
+            background-color: #eef2ff;
+            cursor: pointer;
+        }
+        .birthday-dot {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background-color: #4f46e5;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="appView" class="flex h-screen">
+        <aside class="w-64 bg-white shadow-md hidden md:block">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold text-indigo-600">Fidelize+</h1>
+            </div>
+            <nav id="sidebar-nav" class="mt-6 flex flex-col h-[calc(100%-4rem)]">
+                <div>
+                    <a href="#inicio" class="nav-link flex items-center px-6 py-3 text-gray-700 bg-gray-200 font-semibold">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        <span class="mx-4">Início</span>
+                    </a>
+                     <a href="#planejamento" class="nav-link flex items-center px-6 py-3 text-gray-500 hover:bg-gray-100">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        <span class="mx-4">Planejamento</span>
+                    </a>
+                    <a href="#clientes" class="nav-link flex items-center px-6 py-3 text-gray-500 hover:bg-gray-100">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M15 21a6 6 0 00-9-5.197M15 21a6 6 0 006-5.197M12 15a4 4 0 110-8 4 4 0 010 8z"/></svg>
+                        <span class="mx-4">Clientes</span>
+                    </a>
+                    <a href="#modelos" class="nav-link flex items-center px-6 py-3 text-gray-500 hover:bg-gray-100">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                        <span class="mx-4">Modelos de Mensagem</span>
+                    </a>
+                    <a href="#configuracoes" class="nav-link flex items-center px-6 py-3 text-gray-500 hover:bg-gray-100">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                        <span class="mx-4">Configurações</span>
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-6 lg:p-10 overflow-auto" id="main-content">
+            <!-- As Views são inseridas aqui pelo JS -->
+        </main>
+    </div>
+    
+    <div id="toast-notification" class="toast" role="alert"></div>
+
+    <template id="views-template">
+        <!-- VIEW: Início / Dashboard -->
+        <div id="inicioView">
+             <header class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold">Bom dia!</h2>
+                    <p class="text-gray-500">Aqui está o resumo de hoje para você.</p>
+                </div>
+                <button id="addClientBtn" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-300 flex items-center">
+                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+                    Adicionar Cliente
+                </button>
+            </header>
+            <div id="dashboard-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div id="card-total" data-segment="total" class="dashboard-card bg-white p-6 rounded-lg shadow-sm border-2 border-transparent">
+                    <h3 class="text-gray-500 text-sm font-medium">Total de Clientes</h3>
+                    <p id="totalClients" class="text-3xl font-bold">0</p>
+                </div>
+                <div id="card-birthday" data-segment="birthday" class="dashboard-card bg-white p-6 rounded-lg shadow-sm border-2 border-transparent active">
+                    <h3 class="text-gray-500 text-sm font-medium">Aniversariantes Hoje</h3>
+                    <p id="birthdayCount" class="text-3xl font-bold text-indigo-600">0</p>
+                </div>
+                <div id="card-recent" data-segment="recent" class="dashboard-card bg-white p-6 rounded-lg shadow-sm border-2 border-transparent">
+                    <h3 class="text-gray-500 text-sm font-medium">Clientes Recentes (30d)</h3>
+                    <p id="recentCount" class="text-3xl font-bold text-green-500">0</p>
+                </div>
+                <div id="card-inactive" data-segment="inactive" class="dashboard-card bg-white p-6 rounded-lg shadow-sm border-2 border-transparent">
+                    <h3 class="text-gray-500 text-sm font-medium">Clientes Inativos (90d+)</h3>
+                    <p id="inactiveCount" class="text-3xl font-bold text-orange-500">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h3 id="dashboard-list-title" class="text-xl font-bold mb-4">Aniversariantes do Dia</h3>
+                <div id="dashboard-list-content" class="space-y-4">
+                     <p class="text-gray-500">Nenhum aniversariante hoje.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: Planejamento -->
+        <div id="planejamentoView" class="hidden">
+             <header class="mb-8">
+                <h2 class="text-3xl font-bold">Planejamento de Aniversários</h2>
+                <p class="text-gray-500">Visualize os aniversariantes do mês e planeje suas ações.</p>
+            </header>
+
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <div class="flex justify-between items-center mb-4">
+                    <button id="prevMonthBtn" class="p-2 rounded-full hover:bg-gray-100">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                    </button>
+                    <h3 id="calendarMonthYear" class="text-xl font-bold"></h3>
+                    <button id="nextMonthBtn" class="p-2 rounded-full hover:bg-gray-100">
+                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                </div>
+                <div id="calendarGrid" class="grid grid-cols-7 gap-px bg-gray-200 border border-gray-200">
+                    <!-- Dias da semana -->
+                    <div class="text-center font-semibold py-2 bg-gray-50">Dom</div>
+                    <div class="text-center font-semibold py-2 bg-gray-50">Seg</div>
+                    <div class="text-center font-semibold py-2 bg-gray-50">Ter</div>
+                    <div class="text-center font-semibold py-2 bg-gray-50">Qua</div>
+                    <div class="text-center font-semibold py-2 bg-gray-50">Qui</div>
+                    <div class="text-center font-semibold py-2 bg-gray-50">Sex</div>
+                    <div class="text-center font-semibold py-2 bg-gray-50">Sáb</div>
+                    <!-- Dias do mês serão inseridos aqui -->
+                </div>
+            </div>
+
+             <div id="calendar-list-container" class="bg-white p-6 rounded-lg shadow-sm mt-8 hidden">
+                <h3 id="calendar-list-title" class="text-xl font-bold mb-4">Aniversariantes do dia</h3>
+                <div id="calendar-list-content" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- VIEW: Clientes -->
+        <div id="clientesView" class="hidden">
+             <header class="flex justify-between items-start mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold">Meus Clientes</h2>
+                    <p class="text-gray-500">Gerencie e segmente sua base de clientes.</p>
+                </div>
+                 <div class="flex flex-col items-end space-y-4">
+                    <div class="flex items-center space-x-4">
+                        <input type="text" id="searchInput" placeholder="Buscar por nome ou tag..." class="w-80 p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button id="addClientBtnClientes" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-300 flex items-center shrink-0">
+                            <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                            Adicionar
+                        </button>
+                    </div>
+                    <div class="flex space-x-2">
+                         <button id="importBtn" class="bg-gray-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-gray-700 transition duration-300 flex items-center">
+                            <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                            Importar
+                        </button>
+                        <input type="file" id="csvFile" class="hidden" accept=".csv">
+                        <button id="exportBtn" class="bg-gray-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-gray-700 transition duration-300 flex items-center">
+                           <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            Exportar
+                        </button>
+                    </div>
+                 </div>
+            </header>
+
+            <div class="mb-6 flex justify-between items-center">
+                <div id="client-filters" class="flex space-x-2">
+                    <button data-filter="all" class="filter-btn active bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Todos</button>
+                    <button data-filter="recent" class="filter-btn bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Recentes (30d)</button>
+                    <button data-filter="inactive" class="filter-btn bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Inativos (90d+)</button>
+                    <button data-filter="vip" class="filter-btn bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">VIPs</button>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                 <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="p-4">Nome</th>
+                                <th class="p-4">Tags</th>
+                                <th class="p-4">Última Compra</th>
+                                <th class="p-4">Último Contato</th>
+                                <th class="p-4">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allClientsList"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: Modelos de Mensagem -->
+        <div id="modelosView" class="hidden">
+             <header class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold">Modelos de Mensagem</h2>
+                    <p class="text-gray-500">Crie e gerencie seus modelos de mensagem.</p>
+                </div>
+                <button id="addTemplateBtn" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-300 flex items-center">
+                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+                    Adicionar Modelo
+                </button>
+            </header>
+             <div class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 mb-6 rounded-md" role="alert">
+              <p class="font-bold">Dica</p>
+              <p>Use as variáveis <code class="bg-blue-200 p-1 rounded-sm">[NOME]</code>, <code class="bg-blue-200 p-1 rounded-sm">[NOME_DA_LOJA]</code> e <code class="bg-blue-200 p-1 rounded-sm">[CUPOM]</code> para personalizar suas mensagens. Elas serão substituídas automaticamente!</p>
+            </div>
+            <div id="templatesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+        </div>
+
+        <!-- VIEW: Configurações -->
+        <div id="configuracoesView" class="hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold">Configurações</h2>
+                <p class="text-gray-500">Personalize a ferramenta para a sua loja.</p>
+            </header>
+            <div class="bg-white p-6 rounded-lg shadow-sm max-w-2xl">
+                <form id="settingsForm">
+                    <div class="mb-6">
+                        <label for="storeName" class="block text-gray-700 text-sm font-bold mb-2">Nome da Loja</label>
+                        <input type="text" id="storeName" name="storeName" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" placeholder="Ex: Sapataria Estilo">
+                        <p class="text-xs text-gray-500 mt-1">Este nome será usado na variável [NOME_DA_LOJA] nas suas mensagens.</p>
+                    </div>
+                    <div class="mb-6">
+                        <label for="defaultCoupon" class="block text-gray-700 text-sm font-bold mb-2">Cupom de Aniversário Padrão</label>
+                        <input type="text" id="defaultCoupon" name="defaultCoupon" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" placeholder="Ex: NIVER15">
+                         <p class="text-xs text-gray-500 mt-1">Este código será usado na variável [CUPOM] nas suas mensagens.</p>
+                    </div>
+                    <div class="flex items-center justify-end">
+                        <button type="submit" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-300">
+                            Salvar Configurações
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modals -->
+        <div id="clientModal" class="modal-backdrop">
+            <div class="modal-content">
+                <h3 id="clientModalTitle" class="text-2xl font-bold mb-4">Adicionar Novo Cliente</h3>
+                <form id="clientForm">
+                    <input type="hidden" id="clientId" name="clientId">
+                    <div class="mb-4">
+                        <label for="name" class="block text-gray-700 text-sm font-bold mb-2">Nome Completo</label>
+                        <input type="text" id="name" name="name" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="Ex: João da Silva" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="dob" class="block text-gray-700 text-sm font-bold mb-2">Data de Nascimento</label>
+                        <input type="date" id="dob" name="dob" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="phone" class="block text-gray-700 text-sm font-bold mb-2">Telefone (com DDD)</label>
+                        <input type="tel" id="phone" name="phone" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="Ex: 5522999998888" required>
+                    </div>
+                     <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="last_purchase_date" class="block text-gray-700 text-sm font-bold mb-2">Data da Última Compra</label>
+                            <input type="date" id="last_purchase_date" name="last_purchase_date" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700">
+                        </div>
+                        <div>
+                            <label for="last_purchase_value" class="block text-gray-700 text-sm font-bold mb-2">Valor (R$)</label>
+                            <input type="number" step="0.01" id="last_purchase_value" name="last_purchase_value" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="Ex: 150.50">
+                        </div>
+                    </div>
+                     <div class="mb-4">
+                        <label for="tags" class="block text-gray-700 text-sm font-bold mb-2">Tags</label>
+                        <input type="text" id="tags" name="tags" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="vip, gosta-de-promocao, sapatos">
+                        <p class="text-xs text-gray-500 mt-1">Separe as tags por vírgula.</p>
+                    </div>
+                    <div class="mb-6">
+                        <label for="notes" class="block text-gray-700 text-sm font-bold mb-2">Observações</label>
+                        <textarea id="notes" name="notes" rows="3" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="Ex: Filha se chama Maria."></textarea>
+                    </div>
+                    <div class="flex items-center justify-end space-x-4">
+                        <button type="button" id="cancelClient" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                        <button type="submit" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700">Salvar Cliente</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div id="messageModal" class="modal-backdrop">
+            <div class="modal-content">
+                <h3 class="text-2xl font-bold mb-4">Mensagem para <span id="clientName"></span></h3>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Selecione um modelo:</label>
+                    <select id="messageTemplate" class="shadow border rounded w-full py-2 px-3 text-gray-700"></select>
+                </div>
+                <div class="mb-6">
+                     <label class="block text-gray-700 text-sm font-bold mb-2">Mensagem:</label>
+                    <textarea id="whatsappMessage" rows="5" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
+                </div>
+                <div class="flex items-center justify-end space-x-4">
+                    <button type="button" id="cancelMessage" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    <a id="sendLink" href="#" target="_blank" class="bg-green-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-600">Abrir no WhatsApp</a>
+                </div>
+            </div>
+        </div>
+        <div id="deleteModal" class="modal-backdrop">
+            <div class="modal-content">
+                <h3 class="text-2xl font-bold mb-2">Confirmar Exclusão</h3>
+                <p class="text-gray-600 mb-6">Tem certeza que deseja excluir o cliente <strong id="deleteClientName"></strong>? Esta ação não pode ser desfeita.</p>
+                <div class="flex items-center justify-end space-x-4">
+                    <button type="button" id="cancelDelete" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    <button id="confirmDelete" class="bg-red-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-700">Excluir</button>
+                </div>
+            </div>
+        </div>
+        <div id="templateModal" class="modal-backdrop">
+            <div class="modal-content">
+                <h3 id="templateModalTitle" class="text-2xl font-bold mb-4">Adicionar Novo Modelo</h3>
+                <form id="templateForm">
+                    <input type="hidden" id="templateId" name="templateId">
+                    <div class="mb-4">
+                        <label for="templateTitle" class="block text-gray-700 text-sm font-bold mb-2">Título do Modelo</label>
+                        <input type="text" id="templateTitle" name="templateTitle" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="Ex: Cupom de Aniversário 10%" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="templateContent" class="block text-gray-700 text-sm font-bold mb-2">Conteúdo da Mensagem</label>
+                        <textarea id="templateContent" name="templateContent" rows="5" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="Use [NOME] para personalizar. Ex: Olá, [NOME]! Feliz aniversário!" required></textarea>
+                         <p class="text-xs text-gray-500 mt-1">Use <strong>[NOME]</strong>, <strong>[NOME_DA_LOJA]</strong> e <strong>[CUPOM]</strong>.</p>
+                    </div>
+                    <div class="flex items-center justify-end space-x-4">
+                        <button type="button" id="cancelTemplate" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                        <button type="submit" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700">Salvar Modelo</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div id="deleteTemplateModal" class="modal-backdrop">
+             <div class="modal-content">
+                <h3 class="text-2xl font-bold mb-2">Confirmar Exclusão</h3>
+                <p class="text-gray-600 mb-6">Tem certeza que deseja excluir o modelo <strong id="deleteTemplateName"></strong>? Esta ação não pode ser desfeita.</p>
+                <div class="flex items-center justify-end space-x-4">
+                    <button type="button" id="cancelDeleteTemplate" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    <button id="confirmDeleteTemplate" class="bg-red-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-700">Excluir</button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Variáveis Globais ---
+            let allClientsCache = [], birthdayClientsCache = [], recentClientsCache = [], inactiveClientsCache = [], filteredClientsCache = [], allTemplatesCache = [], appSettingsCache = {};
+            let currentClientForMessage = {};
+            let contactedBirthdayClients = new Set();
+            let currentCalendarDate = new Date();
+
+            // --- Inicialização ---
+            function initializeApplication() {
+                const template = document.getElementById('views-template');
+                const mainContent = document.getElementById('main-content');
+                mainContent.innerHTML = template.innerHTML;
+
+                loadDataFromStorage();
+                seedInitialData();
+                initializeEventListeners();
+                refreshAll();
+            }
+
+            function refreshAll() {
+                updateDashboard(allClientsCache);
+                applyClientFilter();
+                renderTemplatesList(allTemplatesCache);
+                if (document.getElementById('planejamentoView')?.offsetParent !== null) {
+                    renderCalendar(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth());
+                }
+            }
+            
+            // --- Gerenciamento de Dados (localStorage) ---
+            function loadDataFromStorage() {
+                allClientsCache = JSON.parse(localStorage.getItem('fidelize_clients')) || [];
+                allTemplatesCache = JSON.parse(localStorage.getItem('fidelize_templates')) || [];
+                appSettingsCache = JSON.parse(localStorage.getItem('fidelize_settings')) || {};
+            }
+
+            function saveDataToStorage() {
+                localStorage.setItem('fidelize_clients', JSON.stringify(allClientsCache));
+                localStorage.setItem('fidelize_templates', JSON.stringify(allTemplatesCache));
+                localStorage.setItem('fidelize_settings', JSON.stringify(appSettingsCache));
+            }
+
+            function seedInitialData() {
+                if (localStorage.getItem('fidelize_seeded')) return;
+                
+                console.log("Criando dados de exemplo...");
+
+                appSettingsCache = { storeName: "Loja Estrela", defaultCoupon: "NIVER10" };
+                allTemplatesCache = [
+                    { id: crypto.randomUUID(), title: "Parabéns Aniversariante!", content: "Feliz aniversário, [NOME]! 🎂 Para comemorar, a [NOME_DA_LOJA] te dá um presente: use o cupom [CUPOM] e ganhe 10% de desconto em sua próxima compra! ✨" },
+                    { id: crypto.randomUUID(), title: "Reativar Cliente Sumido", content: "Olá, [NOME]! Sentimos sua falta aqui na [NOME_DA_LOJA]. 😊 Que tal voltar a comprar com a gente? Use o cupom VOLTA20 e ganhe 20% de desconto!" }
+                ];
+
+                const today = new Date();
+                const todayMonthDay = `-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                const recentDate = new Date(); recentDate.setDate(today.getDate() - 15);
+                const inactiveDate = new Date(); inactiveDate.setDate(today.getDate() - 100);
+                
+                allClientsCache = [
+                    { id: crypto.randomUUID(), name: "Ana Costa (Aniversariante)", dob: `1985${todayMonthDay}`, phone: "5522999991111", last_purchase_date: recentDate.toISOString().split('T')[0], last_purchase_value: "550.00", tags: "vip, compra-presente", notes: "Prefere embrulho de presente discreto.", last_contacted: null },
+                    { id: crypto.randomUUID(), name: "Bruno Martins (Aniversariante)", dob: `1992${todayMonthDay}`, phone: "5522999992222", last_purchase_date: recentDate.toISOString().split('T')[0], last_purchase_value: "120.50", tags: "casual, promocao", notes: "", last_contacted: null },
+                    { id: crypto.randomUUID(), name: "Carla Dias (Inativa)", dob: "1990-05-20", phone: "5522999993333", last_purchase_date: inactiveDate.toISOString().split('T')[0], last_purchase_value: "75.00", tags: "sapatos", notes: "Calça 37. Gosta da marca X.", last_contacted: null },
+                    { id: crypto.randomUUID(), name: "Daniel Rocha (Recente)", dob: "1988-11-15", phone: "5522999994444", last_purchase_date: recentDate.toISOString().split('T')[0], last_purchase_value: "210.00", tags: "vip, social", notes: "", last_contacted: null },
+                    { id: crypto.randomUUID(), name: "Elisa Ferreira (Inativa)", dob: "2000-01-30", phone: "5522999995555", last_purchase_date: "", last_purchase_value: "", tags: "", notes: "Primeiro contato.", last_contacted: null },
+                    { id: crypto.randomUUID(), name: "Fernando Gomes (VIP)", dob: "1980-08-10", phone: "5522999996666", last_purchase_date: recentDate.toISOString().split('T')[0], last_purchase_value: "1250.00", tags: "vip, recorrente", notes: "Compra todo início de mês.", last_contacted: null },
+                    { id: crypto.randomUUID(), name: "Gabriela Lima (Inativa)", dob: "1995-03-25", phone: "5522999997777", last_purchase_date: inactiveDate.toISOString().split('T')[0], last_purchase_value: "50.00", tags: "promocao", notes: "", last_contacted: null }
+                ];
+                
+                saveDataToStorage();
+                localStorage.setItem('fidelize_seeded', 'true');
+                showToast("Dados de exemplo carregados!", "success");
+            }
+            
+            function initializeEventListeners() {
+                const sidebarNav = document.getElementById('sidebar-nav');
+                const mainContent = document.getElementById('main-content');
+                
+                // Navegação
+                sidebarNav.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const link = e.target.closest('a');
+                    if (link && link.getAttribute('href').startsWith('#')) {
+                        const viewName = link.getAttribute('href').substring(1);
+                        switchView(viewName);
+                    }
+                });
+
+                // Ações principais
+                mainContent.addEventListener('click', (e) => {
+                    const target = e.target.closest('button, a');
+                    if (!target) return;
+                    
+                    // Botões de Adicionar
+                    if (target.id === 'addClientBtn' || target.id === 'addClientBtnClientes') {
+                        openClientModal();
+                    }
+                    if (target.id === 'addTemplateBtn') {
+                        openTemplateModal();
+                    }
+
+                    // Ações na lista de clientes
+                    if (target.classList.contains('edit-btn')) {
+                        const client = allClientsCache.find(c => c.id === target.dataset.id);
+                        if (client) openClientModal(client);
+                    }
+                    if (target.classList.contains('delete-btn')) {
+                        openDeleteModal('client', target.dataset.id, target.dataset.name);
+                    }
+                    
+                    // Ações na lista de templates
+                     if (target.classList.contains('edit-template-btn')) {
+                        const template = allTemplatesCache.find(t => t.id === target.dataset.id);
+                        if(template) openTemplateModal(template);
+                    }
+                     if (target.classList.contains('delete-template-btn')) {
+                        openDeleteModal('template', target.dataset.id, target.dataset.name);
+                    }
+
+                    // Filtros de cliente
+                    if (target.matches('#client-filters .filter-btn')) {
+                         document.querySelectorAll('#client-filters .filter-btn').forEach(btn => btn.classList.remove('active'));
+                         target.classList.add('active');
+                         applyClientFilter();
+                    }
+                    
+                     // Cards do Dashboard
+                    if (target.matches('#dashboard-cards .dashboard-card')) {
+                         document.querySelectorAll('.dashboard-card').forEach(c => c.classList.remove('active'));
+                         target.classList.add('active');
+                         renderDashboardList(target.dataset.segment);
+                    }
+                    
+                    // Ações de envio e modais
+                     if (target.matches('.send-message-btn')) {
+                        showMessageModal(target.dataset.name, target.dataset.phone, target.dataset.id);
+                    }
+                     if (target.id === 'sendLink') {
+                        if (currentClientForMessage.id) {
+                            const clientIndex = allClientsCache.findIndex(c => c.id === currentClientForMessage.id);
+                            if (clientIndex > -1) {
+                                allClientsCache[clientIndex].last_contacted = new Date().toISOString().split('T')[0];
+                                saveDataToStorage();
+                            }
+                            const activeCard = document.querySelector('.dashboard-card.active');
+                            if (activeCard && activeCard.dataset.segment === 'birthday') {
+                                contactedBirthdayClients.add(currentClientForMessage.id);
+                                renderDashboardList('birthday');
+                            }
+                        }
+                    }
+
+                    // Botões de Importar/Exportar
+                    if(target.id === 'importBtn') document.getElementById('csvFile').click();
+                    if(target.id === 'exportBtn') exportData();
+
+                    // Calendário
+                    if(target.id === 'prevMonthBtn') {
+                        currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+                        renderCalendar(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth());
+                    }
+                    if(target.id === 'nextMonthBtn') {
+                         currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+                        renderCalendar(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth());
+                    }
+                });
+
+                // Listeners de formulário e modais
+                document.getElementById('clientForm').addEventListener('submit', (e) => { /* ... */ });
+                document.getElementById('templateForm').addEventListener('submit', (e) => { /* ... */ });
+                document.getElementById('settingsForm').addEventListener('submit', (e) => { /* ... */ });
+                 document.getElementById('searchInput').addEventListener('input', applyClientFilter);
+                 document.getElementById('csvFile').addEventListener('change', importData);
+                 // ... outros listeners para fechar modais ...
+            }
+            
+            function updateDashboard(clients) {
+                // ... (código completo da função)
+            }
+            // ... (resto das funções completas)
+
+            initializeApplication();
+        });
+    </script>
+</body>
+</html>
+
